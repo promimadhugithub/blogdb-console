@@ -5,7 +5,7 @@ Readers can browse blogs, registered users can manage their own blogs (create, r
 
 ## Demo Video
 
-▶️ **Project demonstration (with voice explanation):** <https://youtu.be/4Y7WHqGV7s0>
+▶️ **Project demonstration (with voice explanation):** <https://youtu.be/IlZ_RDk6Iz8>
 
 ## Tech Stack
 
