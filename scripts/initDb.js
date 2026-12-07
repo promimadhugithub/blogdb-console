@@ -1,27 +1,26 @@
-// Creates the `blogdb` database and its tables by running sql/schema.sql.
+// Creates the database, then creates the tables from the Sequelize models.
 // Usage: npm run setup
-require('dotenv').config();
-const fs = require('fs');
-const path = require('path');
-const mysql = require('mysql2/promise');
+const { Sequelize } = require('sequelize');
+const { options, database } = require('../src/config/db');
+const { sequelize } = require('../src/models');
 
 (async () => {
-  const sql = fs.readFileSync(path.join(__dirname, '..', 'sql', 'schema.sql'), 'utf8');
-  let conn;
+  // Connect without choosing a database, because it may not exist yet.
+  const server = new Sequelize(options);
   try {
-    conn = await mysql.createConnection({
-      host: process.env.DB_HOST || 'localhost',
-      port: Number(process.env.DB_PORT) || 3306,
-      user: process.env.DB_USER || 'root',
-      password: process.env.DB_PASSWORD || '',
-      multipleStatements: true,
-    });
-    await conn.query(sql);
-    console.log('Database "blogdb" and tables "users" and "blogs" are ready.');
+    if (!/^\w+$/.test(database)) {
+      throw new Error('DB_NAME may only contain letters, numbers and underscores.');
+    }
+    await server.query(
+      `CREATE DATABASE IF NOT EXISTS \`${database}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
+    );
+    await sequelize.sync(); // creates missing tables; existing tables are left as they are
+    console.log(`Database "${database}" and tables "users" and "blogs" are ready.`);
   } catch (err) {
     console.error('Setup failed:', err.message);
     process.exitCode = 1;
   } finally {
-    if (conn) await conn.end();
+    await server.close();
+    await sequelize.close();
   }
 })();

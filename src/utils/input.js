@@ -1,12 +1,12 @@
 const readline = require('readline/promises');
-const pool = require('../config/db');
+const { sequelize } = require('../config/db');
 
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
 
 // If the input stream ends (Ctrl+D / Ctrl+C), shut down cleanly.
 rl.on('close', async () => {
   console.log('\nGoodbye!');
-  try { await pool.end(); } catch (_) { /* ignore */ }
+  try { await sequelize.close(); } catch (_) { /* ignore */ }
   process.exit(0);
 });
 

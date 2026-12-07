@@ -1,4 +1,4 @@
-const pool = require('./config/db');
+const { sequelize } = require('./config/db');
 const { ask, close } = require('./utils/input');
 const { header } = require('./utils/display');
 const { register, login } = require('./features/auth');
@@ -9,12 +9,12 @@ const { adminMenu } = require('./features/admin');
 async function main() {
   // Fail early with a clear message if MySQL is unreachable or blogdb is missing.
   try {
-    await pool.query('SELECT 1');
+    await sequelize.authenticate();
   } catch (err) {
     console.error(`Cannot connect to the database: ${err.message}`);
     console.error('Check your .env settings and that you ran "npm run setup".');
     close();
-    await pool.end().catch(() => {});
+    await sequelize.close().catch(() => {});
     process.exit(1);
   }
 
@@ -44,7 +44,7 @@ async function main() {
           break;
         case '0':
           close();
-          await pool.end();
+          await sequelize.close();
           console.log('Goodbye!');
           return;
         default:

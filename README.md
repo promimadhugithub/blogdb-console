@@ -1,6 +1,6 @@
 # Blog Console (CRUD Console Project)
 
-A command-line blog application built with **Node.js**, **JavaScript** and **MySQL**.
+A command-line blog application built with **Node.js**, **JavaScript**, **Sequelize** and **MySQL**.
 Readers can browse blogs, registered users can manage their own blogs (create, read, search, update, delete), and admins can manage every user and every blog.
 
 ## Demo Video
@@ -11,7 +11,8 @@ Readers can browse blogs, registered users can manage their own blogs (create, r
 
 - Node.js (v18 or newer)
 - JavaScript (CommonJS)
-- MySQL 8+ via [`mysql2`](https://www.npmjs.com/package/mysql2)
+- MySQL 8+
+- [`sequelize`](https://www.npmjs.com/package/sequelize) (ORM), with [`mysql2`](https://www.npmjs.com/package/mysql2) as its driver
 - [`dotenv`](https://www.npmjs.com/package/dotenv) for configuration
 - Node's built-in `crypto` (scrypt) for password hashing, and `readline` for console input
 
@@ -41,13 +42,13 @@ Readers can browse blogs, registered users can manage their own blogs (create, r
 
 ```
 blogdb-console/
-├── sql/schema.sql            # database + table definitions
-├── scripts/initDb.js         # runs schema.sql (npm run setup)
+├── scripts/initDb.js         # creates the database and tables (npm run setup)
 ├── src/
 │   ├── index.js              # start-up menu (View All Blogs / Login / Register)
-│   ├── config/db.js          # MySQL connection pool
+│   ├── config/db.js          # Sequelize connection
+│   ├── models/               # User and Blog models + association
 │   ├── features/             # console menus: auth, reader, user, admin
-│   ├── services/             # all SQL queries (userService, blogService)
+│   ├── services/             # all database operations (userService, blogService)
 │   └── utils/                # input prompts, table display, password hashing
 ├── .env.example
 ├── .gitignore                # node_modules and .env are ignored
@@ -56,7 +57,7 @@ blogdb-console/
 
 ## Database Information
 
-Database name: **`blogdb`**
+Database name: **`blogdb`** (set by `DB_NAME`). Tables are defined by the Sequelize models in `src/models/`.
 
 ### `users`
 
@@ -69,8 +70,8 @@ Database name: **`blogdb`**
 | `password`  | VARCHAR(255)            | salted scrypt hash, not plain text  |
 | `isActive`  | BOOLEAN                 | default `true`                      |
 | `role`      | ENUM('user','admin')    | default `user`                      |
-| `createAt`  | TIMESTAMP               | set automatically                   |
-| `updateAt`  | TIMESTAMP               | updated automatically               |
+| `createAt`  | DATETIME                | set by Sequelize                    |
+| `updateAt`  | DATETIME                | updated by Sequelize                |
 
 ### `blogs`
 
@@ -81,12 +82,14 @@ Database name: **`blogdb`**
 | `blogTitle` | VARCHAR(200)            |                                        |
 | `blog`      | TEXT                    |                                        |
 | `category`  | VARCHAR(100)            |                                        |
-| `createAt`  | TIMESTAMP               | set automatically                      |
-| `updateAt`  | TIMESTAMP               | updated automatically                  |
+| `createAt`  | DATETIME                | set by Sequelize                       |
+| `updateAt`  | DATETIME                | updated by Sequelize                   |
 
 ### Relationship
 
 `users` 1 ──── N `blogs`: one user can write many blogs, and every blog belongs to exactly one user through `blogs.userId`.
+
+In Sequelize: `User.hasMany(Blog)` and `Blog.belongsTo(User, { as: 'author' })`.
 
 ## Setup Instructions
 
@@ -111,11 +114,9 @@ Database name: **`blogdb`**
    DB_NAME=blogdb
    ```
 
-4. **Create the database and tables** (either way works):
+4. **Create the database and tables**
    ```bash
    npm run setup
-   # or
-   mysql -u root -p < sql/schema.sql
    ```
 
 5. **Start the app**
@@ -177,4 +178,4 @@ Typical flow:
 ## Security Notes
 
 - `.env` and `node_modules` are listed in `.gitignore` and must not be pushed to GitHub.
-- Passwords are hashed with a per-user salt; all SQL uses parameterised queries.
+- Passwords are hashed with a per-user salt; queries go through Sequelize, which escapes user input.
